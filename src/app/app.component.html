@@ -6,6 +6,7 @@
     </div>
     <div class="header-actions">
       <button class="btn btn-text" type="button" (click)="cancel()">Cancel</button>
+      <button class="btn btn-text" type="button" (click)="clearAll()">Clear</button>
       <button class="btn btn-primary" type="button" (click)="save()">
         <svg
           width="16"
@@ -34,6 +35,16 @@
           type="text"
           class="form-input"
           [(ngModel)]="mainTitle"
+          (input)="onTextInput()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Posted Date</label>
+        <input
+          type="date"
+          class="form-input"
+          [(ngModel)]="postedDate"
           (input)="onTextInput()"
         />
       </div>

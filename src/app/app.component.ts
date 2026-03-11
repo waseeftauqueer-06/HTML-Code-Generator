@@ -14,6 +14,7 @@ export class AppComponent implements AfterViewInit {
   mainTitle = '';
   subtitle = '';
   titleColor = '#dc2626';
+  postedDate = '';
 
   textColor = '#000000';
   textColorText = '#000000';
@@ -104,6 +105,14 @@ export class AppComponent implements AfterViewInit {
     this.showToast('Successfully saved and uploaded.');
   }
 
+  clearAll(): void {
+    this.mainTitle = '';
+    this.postedDate = '';
+    this.bodyContent = '';
+    this.updateDerived();
+    this.showToast('Cleared all fields.');
+  }
+
   copyCode(): void {
     const html = this.snippetHtml;
     navigator.clipboard.writeText(html).then(
@@ -146,6 +155,7 @@ export class AppComponent implements AfterViewInit {
     const snippet = this.generateSnippet(
       this.mainTitle,
       this.subtitle,
+      this.postedDate,
       this.textColor,
       this.bodyContent
     );
@@ -159,6 +169,7 @@ export class AppComponent implements AfterViewInit {
   private generateSnippet(
     title: string,
     subtitle: string,
+    postedDate: string,
     textColor: string,
     content: string
   ): string {
@@ -168,7 +179,7 @@ export class AppComponent implements AfterViewInit {
     );
 
     if (title.trim()) {
-      lines.push(`  <h1 class="hinn-main-title" style="color: ${this.titleColor};">`);
+      lines.push(`  <h1 class="hinn-main-title" style="color: ${this.titleColor}; text-align: center;">`);
       lines.push(`    ${this.escapeHtml(title)}`);
       lines.push(`  </h1>`);
     }
@@ -179,6 +190,15 @@ export class AppComponent implements AfterViewInit {
       );
       lines.push(`    ${this.escapeHtml(subtitle)}`);
       lines.push(`  </h3>`);
+    }
+
+    if (postedDate.trim()) {
+      const formattedDate = this.formatPostedDate(postedDate);
+      lines.push(
+        `  <div class="hinn-posted-date" style="margin-top: 12px; font-size: 14px; opacity: 0.8; text-align: center;">`
+      );
+      lines.push(`    Posted ${formattedDate}`);
+      lines.push(`  </div>`);
     }
 
     if (content.trim()) {
@@ -236,6 +256,31 @@ ${tableStyles}
   ${snippet}
 </body>
 </html>`;
+  }
+
+  private formatPostedDate(value: string): string {
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+    const month = months[date.getMonth()];
+    const day = date.getDate();
+    const year = date.getFullYear();
+    return `${month} ${day}, ${year}`;
   }
 
   private linkifyHtml(html: string): string {

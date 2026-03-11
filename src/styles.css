@@ -1,3 +1,6 @@
+@import "quill/dist/quill.snow.css";
+@import "quill-better-table/dist/quill-better-table.css";
+
 :root {
     --bg-color: #f3f4f6;
     --card-bg: #ffffff;
@@ -149,8 +152,6 @@ body {
     color: var(--text-main);
     outline: none;
     transition: border-color 0.2s;
-    overflow: auto;
-    word-break: break-word;
 }
 
 .form-input:focus {
@@ -158,52 +159,30 @@ body {
     box-shadow: 0 0 0 2px rgba(11, 92, 191, 0.1);
 }
 
-.editor-toolbar {
+.quill-editor {
+    flex: 1;
     display: flex;
-    gap: 4px;
-    background-color: var(--bg-color);
-    padding: 8px;
-    border: 1px solid var(--border-color);
-    border-bottom: none;
+    flex-direction: column;
+}
+
+.quill-editor .ql-toolbar {
     border-radius: 6px 6px 0 0;
+    border-color: var(--border-color);
 }
 
-.toolbar-btn {
-    background: transparent;
-    border: none;
-    padding: 6px;
-    border-radius: 4px;
-    cursor: pointer;
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.quill-editor .ql-container {
+    flex: 1;
+    min-height: 200px;
+    border-radius: 0 0 6px 6px;
+    border-color: var(--border-color);
+    font-family: inherit;
+    font-size: 14px;
 }
 
-.toolbar-btn:hover {
-    background: #e5e7eb;
-}
-
-.toolbar-btn.active {
-    background: #d1d5db;
-    color: var(--text-main);
-}
-
-.toolbar-divider {
-    width: 1px;
-    background: var(--border-color);
-    margin: 0 6px;
-}
-
-.toolbar-highlight {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.color-swatch-sm {
-    width: 28px;
-    height: 28px;
+.quill-editor .ql-editor {
+    min-height: 180px;
+    padding: 10px 12px;
+    line-height: 1.6;
 }
 
 .color-input-wrapper {
@@ -229,40 +208,6 @@ body {
 .color-swatch::-webkit-color-swatch {
     border-radius: 4px;
     border: 1px solid rgba(0,0,0,0.1);
-}
-
-.segmented-control {
-    display: flex;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.segment-btn {
-    flex: 1;
-    background: transparent;
-    border: none;
-    padding: 10px 0;
-    cursor: pointer;
-    color: var(--text-muted);
-    border-right: 1px solid var(--border-color);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: all 0.2s;
-}
-
-.segment-btn:last-child {
-    border-right: none;
-}
-
-.segment-btn:hover {
-    background: #f9fafb;
-}
-
-.segment-btn.active {
-    background: var(--bg-color);
-    color: var(--text-main);
 }
 
 .preview-card {
@@ -374,46 +319,6 @@ pre {
     white-space: pre-wrap;
     word-break: break-all;
 }
-
-.form-input[contenteditable="true"] ul,
-.form-input[contenteditable="true"] ol {
-    margin: 0;
-    padding-left: 20px;
-    list-style-position: inside;
-}
-
-.form-input[contenteditable="true"] li {
-    margin: 4px 0;
-}
-
-.form-input[contenteditable="true"] table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 12px;
-    font-size: 14px;
-}
-
-.form-input[contenteditable="true"] th,
-.form-input[contenteditable="true"] td {
-    border: 1px solid var(--border-color);
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: top;
-}
-
-.form-input[contenteditable="true"] thead th {
-    background: var(--bg-color);
-    font-weight: 600;
-}
-
-.form-input[contenteditable="true"] tbody tr:nth-child(even) {
-    background: #fafafa;
-}
-
-.tag { color: #569cd6; }
-.attr { color: #9cdcfe; }
-.string { color: #ce9178; }
-.text { color: #d4d4d4; }
 
 .toast {
     position: fixed;

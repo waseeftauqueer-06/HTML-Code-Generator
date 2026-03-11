@@ -1,62 +1,73 @@
-import { AfterViewInit, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { AfterViewInit, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { QuillModule } from 'ngx-quill';
+import Quill from 'quill';
+import QuillBetterTable from 'quill-better-table';
+
+Quill.register({ 'modules/better-table': QuillBetterTable }, true);
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, QuillModule],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent implements AfterViewInit {
   mainTitle = '';
-  subtitle = '';
+  postedDate = '';
   titleColor = '#dc2626';
-
   textColor = '#000000';
   textColorText = '#000000';
-  highlightColor = '#fff3a0';
-  inlineTextColor = '#0b5cbf';
-
-  currentAlignment: 'left' | 'center' | 'right' | 'justify' = 'left';
-
   bodyContent = '';
+  private quillInstance?: Quill;
+
+  quillConfig = {
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ align: [] }],
+        ['link'],
+        ['table'],
+        ['clean']
+      ],
+      handlers: {
+        table: () => this.insertTable()
+      }
+    },
+    table: false,
+    'better-table': {},
+    keyboard: {
+      bindings: QuillBetterTable.keyboardBindings
+    }
+  };
 
   previewHtml: SafeHtml = '';
   snippetHtml = '';
-  private rawSnippet = '';
 
   toastMessage = '';
   toastVisible = false;
-
-  toolbarState = {
-    bold: false,
-    italic: false,
-    underline: false,
-    insertUnorderedList: false
-  };
-
-  @ViewChild('bodyContentEl', { static: true })
-  bodyContentEl!: ElementRef<HTMLDivElement>;
 
   constructor(private sanitizer: DomSanitizer) {}
 
   ngAfterViewInit(): void {
     this.updateDerived();
-    this.updateToolbarState();
   }
 
   onTextInput(): void {
     this.updateDerived();
   }
 
-  onBodyInput(event: Event): void {
-    const target = event.target as HTMLDivElement;
-    this.bodyContent = target.innerHTML;
+  onQuillContentChanged(value: string): void {
+    this.bodyContent = value || '';
     this.updateDerived();
-    this.updateToolbarState();
+  }
+
+  onEditorCreated(editor: Quill): void {
+    this.quillInstance = editor;
   }
 
   onTextColorSwatchChange(value: string): void {
@@ -73,29 +84,6 @@ export class AppComponent implements AfterViewInit {
     }
   }
 
-  setAlignment(align: 'left' | 'center' | 'right' | 'justify'): void {
-    this.currentAlignment = align;
-    this.updateDerived();
-  }
-
-  applyCommand(command: 'bold' | 'italic' | 'underline' | 'insertUnorderedList'): void {
-    document.execCommand(command, false, undefined);
-    this.syncBodyContentFromDom();
-    this.updateToolbarState();
-  }
-
-  applyHighlight(): void {
-    document.execCommand('hiliteColor', false, this.highlightColor);
-    this.syncBodyContentFromDom();
-    this.updateToolbarState();
-  }
-
-  applyInlineTextColor(): void {
-    document.execCommand('foreColor', false, this.inlineTextColor);
-    this.syncBodyContentFromDom();
-    this.updateToolbarState();
-  }
-
   cancel(): void {
     this.showToast('Changes discarded.');
   }
@@ -104,28 +92,23 @@ export class AppComponent implements AfterViewInit {
     this.showToast('Successfully saved and uploaded.');
   }
 
+  clearAll(): void {
+    this.mainTitle = '';
+    this.postedDate = '';
+    this.bodyContent = '';
+    this.updateDerived();
+    this.showToast('Cleared all fields.');
+  }
+
   copyCode(): void {
-    const html = this.snippetHtml;
-    navigator.clipboard.writeText(html).then(
+    navigator.clipboard.writeText(this.snippetHtml).then(
       () => this.showToast('Code copied to clipboard'),
       () => this.showToast('Failed to copy')
     );
   }
 
-  copyCodeFromPanel(event: ClipboardEvent): void {
-    if (!event.clipboardData) {
-      this.copyCode();
-      event.preventDefault();
-      return;
-    }
-    event.clipboardData.setData('text/plain', this.snippetHtml);
-    event.preventDefault();
-    this.showToast('Code copied to clipboard');
-  }
-
   downloadCode(): void {
-    const html = this.snippetHtml;
-    const blob = new Blob([html], { type: 'text/html' });
+    const blob = new Blob([this.snippetHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -135,22 +118,24 @@ export class AppComponent implements AfterViewInit {
     this.showToast('Download started');
   }
 
-  @HostListener('document:selectionchange')
-  onSelectionChange(): void {
-    if (this.isSelectionInBodyContent()) {
-      this.updateToolbarState();
+  private insertTable(): void {
+    if (!this.quillInstance) {
+      return;
+    }
+    const tableModule = this.quillInstance.getModule('better-table') as { insertTable?: (r: number, c: number) => void };
+    if (tableModule && typeof tableModule.insertTable === 'function') {
+      tableModule.insertTable(3, 3);
     }
   }
 
   private updateDerived(): void {
     const snippet = this.generateSnippet(
       this.mainTitle,
-      this.subtitle,
+      this.postedDate,
       this.textColor,
       this.bodyContent
     );
 
-    this.rawSnippet = snippet;
     const fullDocument = this.wrapForIframe(snippet);
     this.snippetHtml = fullDocument;
     this.previewHtml = this.sanitizer.bypassSecurityTrustHtml(fullDocument);
@@ -158,27 +143,26 @@ export class AppComponent implements AfterViewInit {
 
   private generateSnippet(
     title: string,
-    subtitle: string,
+    postedDate: string,
     textColor: string,
     content: string
   ): string {
     const lines: string[] = [];
-    lines.push(
-      `<div class="hinn-portal-wrapper" style="color: ${textColor}; text-align: ${this.currentAlignment};">`
-    );
+    lines.push(`<div class="hinn-portal-wrapper" style="color: ${textColor};">`);
 
     if (title.trim()) {
-      lines.push(`  <h1 class="hinn-main-title" style="color: ${this.titleColor};">`);
+      lines.push(`  <h1 class="hinn-main-title" style="color: ${this.titleColor}; text-align: center;">`);
       lines.push(`    ${this.escapeHtml(title)}`);
       lines.push(`  </h1>`);
     }
 
-    if (subtitle.trim()) {
+    if (postedDate.trim()) {
+      const formattedDate = this.formatPostedDate(postedDate);
       lines.push(
-        `  <h3 class="hinn-subtitle" style="opacity: 0.8; font-weight: normal; margin-top: 8px;">`
+        `  <div class="hinn-posted-date" style="margin-top: 12px; font-size: 14px; opacity: 0.8; text-align: center;">`
       );
-      lines.push(`    ${this.escapeHtml(subtitle)}`);
-      lines.push(`  </h3>`);
+      lines.push(`    Posted ${formattedDate}`);
+      lines.push(`  </div>`);
     }
 
     if (content.trim()) {
@@ -227,8 +211,11 @@ export class AppComponent implements AfterViewInit {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     .hinn-main-title { margin: 0; font-size: 32px; font-weight: 700; }
-    .hinn-subtitle { margin: 0; font-size: 20px; color: #666; }
     a { color: #0b5cbf; text-decoration: underline; }
+    .ql-align-center { text-align: center; }
+    .ql-align-right { text-align: right; }
+    .ql-align-justify { text-align: justify; }
+    .ql-align-left { text-align: left; }
 ${tableStyles}
   </style>
 </head>
@@ -266,6 +253,31 @@ ${tableStyles}
       .join('');
   }
 
+  private formatPostedDate(value: string): string {
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+    const month = months[date.getMonth()];
+    const day = date.getDate();
+    const year = date.getFullYear();
+    return `${month} ${day}, ${year}`;
+  }
+
   private escapeHtml(text: string): string {
     const div = document.createElement('div');
     div.textContent = text;
@@ -278,36 +290,6 @@ ${tableStyles}
     window.setTimeout(() => {
       this.toastVisible = false;
     }, 3000);
-  }
-
-  private updateToolbarState(): void {
-    this.toolbarState = {
-      bold: document.queryCommandState('bold'),
-      italic: document.queryCommandState('italic'),
-      underline: document.queryCommandState('underline'),
-      insertUnorderedList: document.queryCommandState('insertUnorderedList')
-    };
-  }
-
-  private syncBodyContentFromDom(): void {
-    if (!this.bodyContentEl) {
-      return;
-    }
-    this.bodyContent = this.bodyContentEl.nativeElement.innerHTML;
-    this.updateDerived();
-    this.bodyContentEl.nativeElement.focus();
-  }
-
-  private isSelectionInBodyContent(): boolean {
-    if (!this.bodyContentEl) {
-      return false;
-    }
-    const selection = document.getSelection();
-    if (!selection || selection.rangeCount === 0) {
-      return false;
-    }
-    const node = selection.anchorNode;
-    return !!node && this.bodyContentEl.nativeElement.contains(node);
   }
 
   private isValidHexColor(value: string): boolean {

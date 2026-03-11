@@ -25,3 +25,11 @@ Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To u
 ## Further help
 
 To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+
+## Quill Packages
+
+This project currently uses the following Quill-related packages:
+
+- `ngx-quill` (^25.0.0)
+- `quill` (^2.0.0-rc.0)
+- `quill-better-table` (^1.2.8)
